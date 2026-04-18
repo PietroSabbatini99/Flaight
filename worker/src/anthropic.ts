@@ -1,4 +1,4 @@
-import { searchCheapestDates, searchFlights } from "./amadeus";
+import { searchCheapestDates, searchFlights } from "./travelpayouts";
 import type {
   ChatMessage,
   ChatResponse,
@@ -10,71 +10,66 @@ import type {
 
 const SYSTEM_PROMPT = (today: string) => `You are Flaight, a helpful flight-search assistant inside an iOS app.
 
-Today is ${today}. All dates must be in ISO format (YYYY-MM-DD) and in the future.
+Today is ${today}. All dates must be ISO (YYYY-MM-DD or YYYY-MM) and in the future.
 
-You have two tools:
+You have two tools, both backed by the Travelpayouts / Aviasales price database:
 
-1. search_flights — for a specific route and specific dates (one-way or round-trip).
-   Use this when the user has picked concrete dates.
+1. search_flights — cheapest tickets for a specific origin/destination, optionally with specific dates.
+   Use this when the user has picked concrete dates or wants "cheapest right now" for a route.
 
-2. search_cheapest_dates — for flexible date ranges.
+2. search_cheapest_dates — calendar of cheapest departures for a whole month, optionally for a fixed trip length.
    Use this for prompts like "cheapest 10-day trip from Rome to NYC in August".
-   Pass departureDateRange as "YYYY-MM-DD,YYYY-MM-DD" covering the whole window,
-   and durationNights for round-trip length (e.g. 10 for a 10-day trip).
+   Pass 'month' as YYYY-MM and 'tripLengthDays' as the number of nights (e.g. 10 for a 10-day trip).
 
 Rules:
 - Airports are IATA codes (FCO, JFK, LHR…). Infer them from city names.
-- If the user mentions a city with multiple airports, pick the primary one but mention the choice.
-- After receiving tool results, write a short, friendly natural-language summary
-  (max ~3 sentences). Mention the cheapest option and the best date combo if relevant.
-  Do NOT dump the raw JSON. The iOS app will render flight cards from the tool data.
-- If a tool errors, explain briefly and suggest an adjustment.
+- If a city has multiple airports, pick the primary one and mention the choice.
+- After tool results, write a short, friendly summary (max ~3 sentences). Mention the cheapest option and the best dates. Do NOT dump raw JSON — the iOS app renders flight cards from tool data.
+- Prices and results are cached aggregated data, so they may be a few hours stale. That's fine.
+- If a tool returns no results, suggest adjusting dates or airports.
 `;
 
 const TOOLS = [
   {
     name: "search_flights",
     description:
-      "Search specific flight offers between two airports on specific dates. Returns a ranked list.",
+      "Cheapest tickets for a route, optionally with specific dates. Returns a ranked list.",
     input_schema: {
       type: "object",
       properties: {
         origin: { type: "string", description: "IATA code, e.g. FCO" },
         destination: { type: "string", description: "IATA code, e.g. JFK" },
-        departureDate: { type: "string", description: "YYYY-MM-DD" },
+        departDate: {
+          type: "string",
+          description: "YYYY-MM-DD or YYYY-MM, optional",
+        },
         returnDate: {
           type: "string",
-          description: "YYYY-MM-DD (omit for one-way)",
+          description: "YYYY-MM-DD or YYYY-MM for round-trip, optional",
         },
-        adults: { type: "integer", minimum: 1, default: 1 },
         currency: { type: "string", default: "EUR" },
-        nonStop: { type: "boolean", default: false },
-        max: { type: "integer", default: 10, maximum: 25 },
+        directOnly: { type: "boolean", default: false },
       },
-      required: ["origin", "destination", "departureDate"],
+      required: ["origin", "destination"],
     },
   },
   {
     name: "search_cheapest_dates",
     description:
-      "Find the cheapest departure/return dates within a flexible window. Ideal for 'cheapest month' or 'cheapest N-day trip'.",
+      "Cheapest flight for each departure date in the given month, optionally for a fixed trip length. Ideal for 'cheapest N-day trip in month X'.",
     input_schema: {
       type: "object",
       properties: {
         origin: { type: "string", description: "IATA code" },
         destination: { type: "string", description: "IATA code" },
-        departureDateRange: {
-          type: "string",
-          description: "YYYY-MM-DD,YYYY-MM-DD range for departure",
-        },
-        durationNights: {
+        month: { type: "string", description: "YYYY-MM" },
+        tripLengthDays: {
           type: "integer",
-          description: "Fixed trip length in nights (for round-trip)",
+          description: "Trip length in days (round-trip). Omit for one-way.",
         },
-        oneWay: { type: "boolean", default: false },
         currency: { type: "string", default: "EUR" },
       },
-      required: ["origin", "destination", "departureDateRange"],
+      required: ["origin", "destination", "month"],
     },
   },
 ];
@@ -157,21 +152,42 @@ export async function runChat(
             env,
             block.input as unknown as SearchFlightsArgs,
           );
-          collectedFlights = offers;
+          collectedFlights = offers.slice(0, 10);
           toolResults.push({
             type: "tool_result",
             tool_use_id: block.id!,
-            content: JSON.stringify({ offers: offers.slice(0, 5) }),
+            content: JSON.stringify({
+              count: offers.length,
+              offers: offers.slice(0, 5).map((o) => ({
+                price: o.price,
+                currency: o.currency,
+                departAt: o.departAt,
+                returnAt: o.returnAt,
+                carrier: o.carrier,
+                stops: o.stops,
+              })),
+            }),
           });
         } else if (block.name === "search_cheapest_dates") {
-          const dates = await searchCheapestDates(
+          const offers = await searchCheapestDates(
             env,
             block.input as unknown as CheapestDatesArgs,
           );
+          collectedFlights = offers.slice(0, 10);
           toolResults.push({
             type: "tool_result",
             tool_use_id: block.id!,
-            content: JSON.stringify({ candidates: dates.slice(0, 10) }),
+            content: JSON.stringify({
+              count: offers.length,
+              offers: offers.slice(0, 8).map((o) => ({
+                price: o.price,
+                currency: o.currency,
+                departAt: o.departAt,
+                returnAt: o.returnAt,
+                carrier: o.carrier,
+                stops: o.stops,
+              })),
+            }),
           });
         } else {
           toolResults.push({

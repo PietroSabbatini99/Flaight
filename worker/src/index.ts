@@ -1,5 +1,5 @@
 import { runChat } from "./anthropic";
-import { searchFlights } from "./amadeus";
+import { searchFlights } from "./travelpayouts";
 import type { ChatMessage, Env, SearchFlightsArgs } from "./types";
 
 const CORS_HEADERS = {

@@ -1,25 +1,16 @@
 import Foundation
 
-struct FlightSegment: Codable, Hashable {
-    let from: String
-    let to: String
-    let departAt: String
-    let arriveAt: String
-    let carrier: String
-    let flightNumber: String
-    let duration: String
-}
-
-struct FlightItinerary: Codable, Hashable {
-    let duration: String
-    let segments: [FlightSegment]
-}
-
 struct FlightOffer: Codable, Identifiable, Hashable {
     let id: String
     let price: String
     let currency: String
-    let itineraries: [FlightItinerary]
+    let origin: String
+    let destination: String
+    let departAt: String
+    let returnAt: String?
+    let carrier: String
+    let flightNumber: String
+    let stops: Int
     let bookingUrl: String
 
     var priceDisplay: String {
@@ -29,12 +20,15 @@ struct FlightOffer: Codable, Identifiable, Hashable {
         return "\(currency) \(price)"
     }
 
-    var originCode: String { itineraries.first?.segments.first?.from ?? "" }
-    var destinationCode: String { itineraries.first?.segments.last?.to ?? "" }
-
     var stopsDescription: String {
-        guard let segs = itineraries.first?.segments else { return "" }
-        let stops = segs.count - 1
-        return stops == 0 ? "Non-stop" : "\(stops) stop\(stops > 1 ? "s" : "")"
+        switch stops {
+        case 0: return "Non-stop"
+        case 1: return "1 stop"
+        default: return "\(stops) stops"
+        }
     }
+
+    var isRoundTrip: Bool { returnAt != nil }
+
+    var flightCode: String { "\(carrier)\(flightNumber)" }
 }

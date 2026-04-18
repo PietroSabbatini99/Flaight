@@ -3,10 +3,9 @@ main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
 # Secrets (set via `wrangler secret put`):
-#   ANTHROPIC_API_KEY
-#   AMADEUS_CLIENT_ID
-#   AMADEUS_CLIENT_SECRET
-# Use test.api.amadeus.com for dev, api.amadeus.com for prod.
+#   ANTHROPIC_API_KEY       – from console.anthropic.com
+#   TRAVELPAYOUTS_TOKEN     – from travelpayouts.com (Data API token)
+#   TRAVELPAYOUTS_MARKER    – your partner/affiliate marker ID
 [vars]
-AMADEUS_BASE = "https://test.api.amadeus.com"
+TRAVELPAYOUTS_BASE = "https://api.travelpayouts.com"
 ANTHROPIC_MODEL = "claude-sonnet-4-6"

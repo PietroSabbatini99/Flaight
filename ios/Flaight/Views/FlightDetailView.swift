@@ -7,47 +7,59 @@ struct FlightDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
-
-                ForEach(Array(offer.itineraries.enumerated()), id: \.offset) { idx, itinerary in
-                    itinerarySection(title: idx == 0 ? "Outbound" : "Return", itinerary: itinerary)
-                }
-
+                routeSection
                 bookButton
+                disclaimer
             }
             .padding()
         }
-        .navigationTitle("\(offer.originCode) → \(offer.destinationCode)")
+        .navigationTitle("\(offer.origin) → \(offer.destination)")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var header: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(offer.priceDisplay).font(.largeTitle).bold()
-                Text(offer.stopsDescription).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(offer.priceDisplay).font(.largeTitle).bold()
+            HStack(spacing: 8) {
+                Label(offer.stopsDescription, systemImage: "airplane")
+                Text("•")
+                Text(offer.flightCode)
             }
-            Spacer()
+            .foregroundStyle(.secondary)
         }
     }
 
-    private func itinerarySection(title: String, itinerary: FlightItinerary) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
-            ForEach(Array(itinerary.segments.enumerated()), id: \.offset) { _, seg in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(seg.from) → \(seg.to)")
-                        .font(.subheadline).bold()
-                    Text("\(seg.departAt) → \(seg.arriveAt)")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    Text("\(seg.carrier) \(seg.flightNumber) • \(seg.duration)")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+    private var routeSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            legRow(
+                title: "Outbound",
+                from: offer.origin,
+                to: offer.destination,
+                at: offer.departAt
+            )
+            if let ret = offer.returnAt {
+                legRow(
+                    title: "Return",
+                    from: offer.destination,
+                    to: offer.origin,
+                    at: ret
+                )
             }
         }
+    }
+
+    private func legRow(title: String, from: String, to: String, at: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.headline)
+            Text("\(from) → \(to)")
+                .font(.subheadline).bold()
+            Text(FlightDateFormatter.shortDate(at))
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     private var bookButton: some View {
@@ -56,8 +68,7 @@ struct FlightDetailView: View {
                 Link(destination: url) {
                     HStack {
                         Image(systemName: "airplane.departure")
-                        Text("Continue to book")
-                            .bold()
+                        Text("Continue to book on Aviasales").bold()
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
@@ -67,5 +78,11 @@ struct FlightDetailView: View {
                 }
             }
         }
+    }
+
+    private var disclaimer: some View {
+        Text("Prices are aggregated and may be up to a few hours old. Final price is confirmed at checkout.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
     }
 }
