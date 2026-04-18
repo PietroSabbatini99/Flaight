@@ -1,0 +1,12 @@
+name = "flaight-worker"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Secrets (set via `wrangler secret put`):
+#   ANTHROPIC_API_KEY
+#   AMADEUS_CLIENT_ID
+#   AMADEUS_CLIENT_SECRET
+# Use test.api.amadeus.com for dev, api.amadeus.com for prod.
+[vars]
+AMADEUS_BASE = "https://test.api.amadeus.com"
+ANTHROPIC_MODEL = "claude-sonnet-4-6"

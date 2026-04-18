@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+
+# Xcode
+ios/build/
+ios/DerivedData/
+ios/*.xcodeproj/project.xcworkspace/xcuserdata/
+ios/*.xcodeproj/xcuserdata/
+ios/*.xcworkspace/xcuserdata/
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad
+
+# Swift Package Manager
+.build/
+Packages/
+Package.resolved
+
+# CocoaPods (if ever added)
+Pods/
+
+# Node / Cloudflare Worker
+worker/node_modules/
+worker/.wrangler/
+worker/dist/
+worker/.dev.vars
+
+# Env files (NEVER commit real keys)
+.env
+.env.local
+*.env
+
+# IDE
+.idea/
+.vscode/
